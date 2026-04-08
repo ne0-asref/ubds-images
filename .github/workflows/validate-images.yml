@@ -1,0 +1,119 @@
+name: validate-images
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: validate-images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install deps
+        run: pip install jsonschema pyyaml
+
+      - name: Schema self-test (good fixture passes, bad fixture is rejected)
+        run: |
+          python3 <<'PY'
+          import json, sys
+          import jsonschema
+          schema = json.load(open("schema/image-manifest.v1.schema.json"))
+          good = json.load(open("schema/fixtures/manifest-good.json"))
+          jsonschema.validate(good, schema)
+          print("good fixture: PASS")
+          bad = json.load(open("schema/fixtures/manifest-bad.json"))
+          try:
+              jsonschema.validate(bad, schema)
+              print("bad fixture: UNEXPECTED PASS — schema is broken", file=sys.stderr)
+              sys.exit(1)
+          except jsonschema.ValidationError as e:
+              print(f"bad fixture: correctly rejected ({e.message})")
+          PY
+
+      - name: Validate per-slug manifests
+        run: |
+          python3 <<'PY'
+          import json, pathlib, sys
+          import jsonschema
+          schema = json.load(open("schema/image-manifest.v1.schema.json"))
+          root = pathlib.Path("images")
+          if not root.exists():
+              print("images/ absent — empty-state pass")
+              sys.exit(0)
+          manifests = list(root.glob("*/cover.manifest.json")) + list(root.glob("*/pinout.manifest.json"))
+          if not manifests:
+              print("images/ empty — pass")
+              sys.exit(0)
+          failed = 0
+          for m in sorted(manifests):
+              try:
+                  data = json.load(open(m))
+                  jsonschema.validate(data, schema)
+                  print(f"{m}: PASS")
+              except (json.JSONDecodeError, jsonschema.ValidationError) as e:
+                  print(f"{m}: FAIL — {e}", file=sys.stderr)
+                  failed += 1
+          sys.exit(1 if failed else 0)
+          PY
+
+      - name: Filename strictness + format + size
+        run: |
+          python3 <<'PY'
+          import pathlib, subprocess, sys
+          root = pathlib.Path("images")
+          if not root.exists():
+              sys.exit(0)
+          allowed = {"cover.png", "cover.manifest.json", "pinout.png", "pinout.manifest.json"}
+          failed = 0
+          for slug_dir in sorted(root.iterdir()):
+              if not slug_dir.is_dir():
+                  print(f"{slug_dir}: non-directory at images/ top level", file=sys.stderr)
+                  failed += 1
+                  continue
+              for f in slug_dir.iterdir():
+                  if f.name not in allowed:
+                      print(f"{f}: filename not in allowlist", file=sys.stderr)
+                      failed += 1
+                      continue
+                  if f.suffix == ".png":
+                      r = subprocess.run(["file", "-b", str(f)], capture_output=True, text=True)
+                      if "PNG image data" not in r.stdout:
+                          print(f"{f}: not a PNG (file says: {r.stdout.strip()})", file=sys.stderr)
+                          failed += 1
+                      if f.stat().st_size > 1_048_576:
+                          print(f"{f}: size > 1 MB ({f.stat().st_size} bytes)", file=sys.stderr)
+                          failed += 1
+          sys.exit(1 if failed else 0)
+          PY
+
+      - name: Cross-repo slug consistency (vs ubds-database)
+        run: |
+          git clone --depth 1 https://github.com/ne0-asref/ubds-database.git /tmp/ubds-database
+          python3 <<'PY'
+          import pathlib, sys
+          db_slugs = {p.name.replace(".ubds.yaml", "")
+                      for p in pathlib.Path("/tmp/ubds-database/boards").glob("*.ubds.yaml")}
+          images_root = pathlib.Path("images")
+          if not images_root.exists():
+              print(f"images/ absent; {len(db_slugs)} slugs in ubds-database — empty-state pass")
+              sys.exit(0)
+          img_slugs = {p.name for p in images_root.iterdir() if p.is_dir()}
+          orphans = img_slugs - db_slugs
+          if orphans:
+              print(f"Orphan slug dirs (no matching board in ubds-database): {sorted(orphans)}", file=sys.stderr)
+              sys.exit(1)
+          print(f"{len(img_slugs)} slug dirs, all match ubds-database")
+          PY

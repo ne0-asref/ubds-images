@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/ne0-asref/ubds-images/main/schema/image-manifest.v1.schema.json",
+  "title": "ubds-images per-image manifest v1",
+  "type": "object",
+  "required": ["source_url", "fetched_at", "content_hash", "vendor", "type"],
+  "additionalProperties": false,
+  "properties": {
+    "source_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Canonical upstream URL the image was sourced from"
+    },
+    "fetched_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of when the image was fetched and committed"
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "SHA-256 hash of the committed image file, prefixed with 'sha256:'"
+    },
+    "vendor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Copyright holder / attribution target"
+    },
+    "type": {
+      "type": "string",
+      "enum": ["cover", "pinout"],
+      "description": "Which image role this manifest describes"
+    },
+    "is_top_view": {
+      "type": "boolean",
+      "description": "Cover-image-only flag identifying top-view shots suitable for SVG vectorization"
+    },
+    "etag": {
+      "type": "string",
+      "description": "Optional HTTP ETag from the upstream source for change detection"
+    },
+    "license_note": {
+      "type": "string",
+      "description": "Optional free-text license provenance / attribution details"
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "pinout" } } },
+      "then": { "not": { "required": ["is_top_view"] } }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+# ubds-images — License Overview
+
+This repository uses a **mixed-license** model. There is no single repo-wide license. Each image file is licensed individually, and its provenance is recorded in the corresponding `images/{slug}/*.manifest.json` file (`source_url`, `vendor`, and `license_note` fields).
+
+Three license regimes are in use across the images this repo will eventually host:
+
+## 1. CC-BY-SA 4.0
+
+Applies to product photos from vendors who release their product photos under Creative Commons Attribution-ShareAlike 4.0 International by policy. Examples: Adafruit Industries, SparkFun Electronics, Seeed Studio.
+
+Full text: <https://creativecommons.org/licenses/by-sa/4.0/legalcode>
+Attribution format: `"Photo: <vendor>, CC-BY-SA 4.0"` (also recorded in the per-image manifest).
+
+## 2. Editorial use with attribution
+
+Applies to product photos from vendor press kits and media portals that grant editorial-use rights with attribution but do NOT release under a Creative Commons license. Examples: Raspberry Pi Foundation, Arduino, ST Microelectronics, Nordic Semiconductor, NXP Semiconductors, Particle, Espressif Systems.
+
+These images may be used for editorial purposes (directory listings, reviews, documentation) with attribution to the copyright holder. They may NOT be relicensed, redistributed commercially, or used as the basis for derivative works without separate permission from the vendor.
+
+Attribution is recorded per-image in the manifest's `vendor` and `license_note` fields.
+
+## 3. CC-BY-4.0
+
+Applies to any original photographs taken by ubds-database maintainers themselves. None ship in the initial import.
+
+Full text: <https://creativecommons.org/licenses/by/4.0/legalcode>
+Attribution format: `"Photo: ne0-asref (ubds-database maintainers), CC-BY-4.0"`
+
+## Consuming an image from this repo
+
+1. Read the matching `*.manifest.json` for the image file.
+2. Identify the license regime via the `vendor` field and the `license_note` field.
+3. Apply the attribution string recorded in the manifest.
+4. Honor any restrictions (e.g., CC-BY-SA 4.0's share-alike requirement).
+
+**Do not assume a single license covers this whole repo.** Per-image provenance in the manifest is authoritative.
+
+## Initial import state
+
+No image content ships in the 2026-04-08 initial import. This LICENSE file documents the regime that will govern content as it arrives via follow-up PRs.
