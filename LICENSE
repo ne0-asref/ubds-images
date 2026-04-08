@@ -33,7 +33,7 @@ Attribution format: `"Photo: ne0-asref (ubds-database maintainers), CC-BY-4.0"`
 3. Apply the attribution string recorded in the manifest.
 4. Honor any restrictions (e.g., CC-BY-SA 4.0's share-alike requirement).
 
-**Do not assume a single license covers this whole repo.** Per-image provenance in the manifest is authoritative.
+**Do not assume a single license covers this whole repo.** Per-image provenance in the manifest is authoritative (per-image provenance).
 
 ## Initial import state
 
